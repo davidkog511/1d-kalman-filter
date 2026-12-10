@@ -14,7 +14,7 @@ mr_common.py           robot constants, load_log() with column maps per firmware
 
 data/A2/               R1-R5 logs (QRoboticsCenter CSV) used by Assignment 2
 data/A3/               logs for Assignment 3 (sensor_still.csv, wall_approach.csv, ...)
-data/A4/               logs for Assignment 4 (lateral calibration, hand tests B/C, driven runs D1-D3)
+data/A4/               logs for Assignment 4 (lateral calibration, hand tests B/C, driven runs D1-D6)
 
 A2_prediction_model/   Assignment2_solution.ipynb  (wheel odometry 1D, IMU 2D, heading-position covariance in 2.3)
 A3_1D_LKF/             Assignment3_LKF.ipynb (main), Assignment3_extensions.ipynb, appendix_analysis.ipynb (not for
