@@ -47,6 +47,11 @@ class Robot : public MECOtron {
     const float d2d0 = -1.0;
 
     float _prevPosA = 0.0, _prevPosB = 0.0;   // encoder positions of the previous sample (prediction input)
+    // Wall set-up after Button 1: the walls are the AVERAGE of N_INIT_WALL calibrated readings (robot standing still, 1 s)
+    static const uint16_t N_INIT_WALL = 100;
+    bool _initDone = true;
+    uint16_t _initCount = 0, _initNF = 0, _initNS = 0;
+    float _initSumF = 0.0, _initSumS = 0.0;
     float _phi0 = 0.0;          // wheel-odometry heading at the moment Button 0 is pressed [rad]
     const float K_PHI = 2.0;    // heading feedback gain [1/s]
 

@@ -29,8 +29,25 @@ void Robot::control() {
   speedMotor.Fill(0); //Initialize matrix with zeros
   speedMotor= {spA,spB}; //Initialize matrix with zeros
   
+  // Wall set-up (first second after Button 1): average the calibrated readings, no filtering yet. KEEP THE ROBOT STILL.
+  if(StateEstimationEnabled() && !_initDone) {
+    float cf = CalibrateFront(getFrontDistance()), cs = CalibrateSide(getSideDistance());
+    if (!isnan(cf)) { _initSumF += cf; _initNF++; }
+    if (!isnan(cs)) { _initSumS += cs; _initNS++; }
+    _initCount++;
+    _prevPosA = getPositionMotorA(); _prevPosB = getPositionMotorB();
+    if (_initCount >= N_INIT_WALL) {
+      _weq1[2] = (_initNF >= N_INIT_WALL/2) ? _initSumF/_initNF + 0.080 : NAN;   // + alpha; NaN = no front wall
+      _weq2[2] = (_initNS >= N_INIT_WALL/2) ? _initSumS/_initNS + 0.065 : NAN;   // + beta;  NaN = no left wall
+      if (isnan(_weq1[2])) message("Front distance outside 7-40 cm or invalid: front wall not used.");
+      if (isnan(_weq2[2])) message("Side distance outside 7-40 cm or invalid: left wall not used, move the robot and reset again");
+      _initDone = true;
+      message("Walls set from the average of the first readings. Filter running.");
+    }
+  }
+
   // State estimation
-  if(StateEstimationEnabled()) {
+  if(StateEstimationEnabled() && _initDone) {
      
     // Prediction input = encoder position increment / TSAMPLE (exact integral of the encoder motion).
     // The measured wheel speed integrated to -90 deg in the turn where the encoders gave -78 deg (run D_driven_run1).
@@ -48,7 +65,7 @@ void Robot::control() {
 
   // TRAJECTORY TRACKING (independent of the filter): reference v and omega of the swivel trajectory are turned
   // into wheel speed references, the PI velocity controller turns them into motor voltages.
-  if(moveEnabled()) {   // triggered by 'Button 0' in QRoboticsCenter
+  if(moveEnabled() && _initDone) {   // wait until the walls are set; triggered by 'Button 0' in QRoboticsCenter
     float v_ref = trajectory.v();           // [m/s]
     float w_ref = trajectory.omega();       // [rad/s], positive = counter-clockwise, negative = right turn
     // Heading feedback: wheel-odometry heading (from the encoder positions, no differentiation) versus reference Theta
@@ -114,12 +131,11 @@ void Robot::resetKalmanFilter() {
   // Initialize walls equations parameters
   _weq1[0] = 1;
   _weq1[1] = 0;
-  _weq1[2] = CalibrateFront(getFrontDistance()) + 0.080;   // calibrated front distance + alpha = 0.080 m (sensor face to axle, ruler); NaN = no front wall
+  _weq1[2] = NAN;   // set after N_INIT_WALL samples (see control()): average of the calibrated front reading + alpha (0.080 m, ruler)
   _weq2[0] = 0;
   _weq2[1] = 1;
-  _weq2[2] = CalibrateSide(getSideDistance()) + 0.065;   // calibrated lateral distance + beta = 0.065 m (lateral offset of the lateral sensor from the axle centre line, measured by ruler)
-  if (isnan(_weq1[2])) message("Front distance outside 7-40 cm or invalid: front wall not used.");
-  if (isnan(_weq2[2])) message("Side distance outside 6-40 cm or invalid: move the robot and reset again");
+  _weq2[2] = NAN;   // average of the calibrated lateral reading + beta (0.065 m, lateral offset of the lateral sensor from the axle centre line, ruler)
+  _initDone = false; _initCount = 0; _initNF = 0; _initNS = 0; _initSumF = 0.0; _initSumS = 0.0;
 
   _prevPosA = getPositionMotorA();
   _prevPosB = getPositionMotorB();
