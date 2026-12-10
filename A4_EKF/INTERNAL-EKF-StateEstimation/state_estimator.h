@@ -10,9 +10,9 @@
 #define L_EFF 0.1816f
 
 // Sensor positions from the middle of the wheel axle [m]
-#define ALPHA 0.080f   // front sensor reference, ahead of the axle
-#define BETA  0.065f   // lateral sensor face, left of the centre line
-#define GAMMA 0.070f   // lateral sensor, behind the axle
+#define ALPHA 0.070f   // front sensor face, ahead of the axle (ruler 2026-12-10: 7.0 cm)
+#define BETA  0.0745f  // lateral sensor face, left of the centre line (ruler: outer width 19.5 cm / 2 - 2.3 cm inside the wheel)
+#define GAMMA 0.065f   // lateral sensor, behind the axle (ruler: 6.5 cm)
 
 // IR sensors: library reading [m] -> calibrated distance [m]; NAN if the library reading is outside 0.07-0.40 m
 float CalibrateFront(float m);   // front sensor
