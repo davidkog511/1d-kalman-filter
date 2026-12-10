@@ -24,6 +24,17 @@ Two people work on this repo remotely, each with their own Claude Code session.
   - The simulation starts like the robot: inside the sensor range (0.30 m), from the tape-measured start distance with P0. A wrong start estimate is only used to demonstrate the re-sync, and is labelled as such.
 - Constants, column maps and A2 results live in `mr_common.py` – import them, don't redefine.
 
+## A4 conventions (EKF, agreed, don't change silently)
+- **Frame:** world frame = start pose of the robot (x forward, y left). theta counter-clockwise positive, so the right turn ends at phi = -90 deg. State order x = [x, y, phi], units m, m, rad.
+- **Wheels:** A = left, B = right. v = R_WHEEL (wA + wB)/2, omega = R_WHEEL (wB - wA)/L_EFF, with L_EFF = 0.1816 m (effective wheelbase, from the gyro) instead of WHEELBASE.
+- **Prediction input:** u = [wA, wB] = encoder increment / TSAMPLE [rad/s], so the distance rolled is right for any loop period. Q = B G B^T, G = diag(0.237^2, 0.276^2).
+- **Walls:** front wall x = c1, left wall y = c2, from the average of 100 readings after Button 1 (robot still). Sensor positions ALPHA, BETA, GAMMA are only in `state_estimator.h`.
+- **Schedule:** one sensor corrects every 5 samples, front and lateral in turn (N_CORR = 10). Correcting with both sensors every sample slows the loop from 10 to 13.4 ms, which spoils the trajectory.
+- **R model:** (NOISE_C counts converted to metres)^2 + (2 mm)^2, see `ReadingVariance`. P0 = diag((5 mm)^2, (5 mm)^2, (0.05 rad)^2).
+- **Gate:** library reading 0.07-0.40 m (removes drop-outs), then nu^2 <= 9 S. No correction while the low-pass filtered yaw rate is above 0.1 rad/s.
+- **Channels:** 0-2 x, y, phi; 3/4 wheel speeds A/B; 5 front and 7 lateral library reading; 6 lateral innovation and 11 its variance (both 0 in samples without a lateral correction); 8/9 encoder positions A/B; 10 gyro z (P_yy in D1-D4). Column maps `ekf` (D1-D4) and `ekf_gyro` (D5+) in `mr_common.py`.
+- **The firmware is the reference**; section 10 of `Assignment4_EKF.ipynb` checks the notebook against it and must pass before pushing.
+
 ## Data
 - All recordings go to `data/A2/` or `data/A3/`, with one row per file in `LOGBOOK.md` (date, test, setup, measured distances, notes).
 - File names: `S_<dist>mm.csv` (static sensor), `W<n>_start<mm>_end<mm>.csv` (drive to wall), `M<n>_lifted.csv` (voltage steps).
