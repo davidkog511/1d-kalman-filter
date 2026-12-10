@@ -14,7 +14,7 @@ Key settings (in the firmware, checked by the notebook)
 - Walls = average of 100 calibrated readings after Button 1. Keep the robot still for 1 s; the filter and Button 0 wait for it.
 - Lateral calibration from `data/A4/calib_lateral_*`. Front calibration: an early A3 fit, not the final A3 curve. Both are to be checked with the new recordings.
 
-Not measured yet: this firmware compiles, but has not run on the robot.
+Status: the sketch compiles with arduino-cli (55 408 bytes flash, 2 221 bytes RAM). Run D7 (`data/A4/D_driven_run7_test.csv`) used this firmware except the sensor positions: ALPHA, BETA, GAMMA were then 80, 65, 70 mm; the corrected 70, 74.5, 65 mm (ruler, 2026-12-10) were checked in the replay only, not on the robot. D7: loop 10.00 ms, distance 0.281 m, encoder heading -90.0 deg, end pose (0.151, -0.143) m, -88.2 deg (gyro -88.1 deg), no ruler measurement of the end pose.
 
 Compile: `arduino-cli compile --fqbn arduino:avr:mega --libraries libraries A4_EKF/INTERNAL-EKF-StateEstimation`
 
