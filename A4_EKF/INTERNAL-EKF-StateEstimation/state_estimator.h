@@ -9,8 +9,15 @@
 // the A2 spin test R5, so L_EFF = 0.1660/0.914 = 0.1816 m. Used by the filter AND by the trajectory controller.
 #define L_EFF 0.1816f
 
-float CalibrateSide(float m);
-float CalibrateFront(float m);   // lateral IR: library reading [m] -> calibrated distance [m]; NAN outside 6-40 cm
+// Sensor positions from the middle of the wheel axle [m]
+#define ALPHA 0.080f   // front sensor reference, ahead of the axle
+#define BETA  0.065f   // lateral sensor face, left of the centre line
+#define GAMMA 0.070f   // lateral sensor, behind the axle
+
+// IR sensors: library reading [m] -> calibrated distance [m]; NAN if the library reading is outside 0.07-0.40 m
+float CalibrateFront(float m);   // front sensor
+float CalibrateSide(float m);    // lateral sensor
+void ResetEstimator();   // call at every filter reset (Button 1)
 void PredictionUpdate(const BLA::Matrix<2> &u, BLA::Matrix<3> &xhat, BLA::Matrix<3,3> &Phat);
 void CorrectionUpdate(const BLA::Matrix<2> &y, float weq1[3], float weq2[3], BLA::Matrix<3> &xhat, BLA::Matrix<3,3> &Phat, BLA::Matrix<2> &nu, BLA::Matrix<2,2> &S);
 

@@ -7,7 +7,7 @@ Import from a notebook one folder down (A2_prediction_model/, A3_1D_LKF/, ...):
 
 Contents
   1. Robot constants                    (from libraries/control-theory/mecotron.h)
-  2. Paths                              (DATA_A2, DATA_A3, relative to this file)
+  2. Paths                              (DATA_A2, DATA_A3, DATA_A4, relative to this file)
   3. load_log()                         (QRoboticsCenter CSV -> DataFrame, column map per test firmware)
   4. Assignment 2 results               (constants + the functions that produce them)
 
@@ -33,6 +33,7 @@ G           = 9.81     # gravity [m/s^2]
 REPO    = Path(__file__).resolve().parent
 DATA_A2 = REPO / 'data' / 'A2'
 DATA_A3 = REPO / 'data' / 'A3'
+DATA_A4 = REPO / 'data' / 'A4'
 
 # ---------------------------------------------------------------------------------------------
 # 3. Logs: column maps per test firmware (ValueIn0 ... ValueIn11 of QRoboticsCenter, in order)
@@ -48,6 +49,10 @@ COLUMN_MAPS = {
     # written while the estimator is enabled (Button 1). x* in rad (x = -d / R_WHEEL), P in rad^2, front and nu in m;
     # nu = 0 marks a reading rejected by the gate. Logs from before 2026-11-17 have no P_post (11 channels used).
     'state_feedback': ['uA', 'uB', 'pA', 'pB', 'wA', 'wB', 'xref', 'front', 'xhat_prior', 'xhat_post', 'nu', 'P_post'],
+    # A4_EKF/INTERNAL-EKF-StateEstimation. x, y [m] and phi [rad] = a posteriori estimate, front and lateral = library
+    # readings [m], nu_lat and S_lat = lateral innovation and its variance (0 = no lateral correction in this sample)
+    'ekf':      ['x', 'y', 'phi', 'wA', 'wB', 'front', 'nu_lat', 'lateral', 'pA', 'pB', 'P_yy', 'S_lat'],   # D1-D4
+    'ekf_gyro': ['x', 'y', 'phi', 'wA', 'wB', 'front', 'nu_lat', 'lateral', 'pA', 'pB', 'gz', 'S_lat'],     # D5 and later
 }
 # Units: V [V], I [A], w [rad/s of the wheel], p [rad of the wheel], a [m/s^2], g [rad/s], distances [m].
 

@@ -37,8 +37,8 @@ void Robot::control() {
     _initCount++;
     _prevPosA = getPositionMotorA(); _prevPosB = getPositionMotorB();
     if (_initCount >= N_INIT_WALL) {
-      _weq1[2] = (_initNF >= N_INIT_WALL/2) ? _initSumF/_initNF + 0.080 : NAN;   // + alpha; NaN = no front wall
-      _weq2[2] = (_initNS >= N_INIT_WALL/2) ? _initSumS/_initNS + 0.065 : NAN;   // + beta;  NaN = no left wall
+      _weq1[2] = (_initNF >= N_INIT_WALL/2) ? _initSumF/_initNF + ALPHA : NAN;   // NaN = no front wall
+      _weq2[2] = (_initNS >= N_INIT_WALL/2) ? _initSumS/_initNS + BETA : NAN;    // NaN = no left wall
       if (isnan(_weq1[2])) message("Front distance outside 7-40 cm or invalid: front wall not used.");
       if (isnan(_weq2[2])) message("Side distance outside 7-40 cm or invalid: left wall not used, move the robot and reset again");
       _initDone = true;
@@ -49,8 +49,8 @@ void Robot::control() {
   // State estimation
   if(StateEstimationEnabled() && _initDone) {
      
-    // Prediction input = encoder position increment / TSAMPLE (exact integral of the encoder motion).
-    // The measured wheel speed integrated to -90 deg in the turn where the encoders gave -78 deg (run D_driven_run1).
+    // Prediction input = encoder increment / TSAMPLE, so v*TSAMPLE is exactly the distance the wheels rolled,
+    // also when the loop period is not exactly 10 ms.
     float posA = getPositionMotorA(), posB = getPositionMotorB();
     speedMotor = {(posA - _prevPosA)/TSAMPLE, (posB - _prevPosB)/TSAMPLE};
     _prevPosA = posA; _prevPosB = posB;
@@ -104,12 +104,12 @@ void Robot::control() {
   writeValue(3, spA);
   writeValue(4, spB);
   writeValue(5, getFrontDistance());
-  writeValue(6, _nu(1));   // innovation of the LATERAL sensor (the front sensor sees the front wall)
+  writeValue(6, _nu(1));   // innovation of the LATERAL sensor [m]; 0 in the samples without a lateral correction
   writeValue(7, getSideDistance());
   writeValue(8, getPositionMotorA());
   writeValue(9, getPositionMotorB());
   writeValue(10, getIMUGyroZ());   // yaw rate of the IMU gyro [rad/s] (heading ground truth: integrate offline, bias from the still period; was DEBUG P(y,y))
-  writeValue(11, _S(1,1));      // DEBUG: innovation covariance of the lateral sensor
+  writeValue(11, _S(1,1));      // innovation variance of the LATERAL sensor [m^2]; 0 in the samples without a lateral correction
 }
 
 
@@ -118,7 +118,7 @@ void Robot::resetKalmanFilter() {
   // // UNCOMMENT AND MODIFY LINES BELOW TO IMPLEMENT THE RESET OF THE KALMAN FILTER
   // // Initialize state covariance matrix
   _Phat.Fill(0);      // Initialize the covariance matrix
-  _Phat(0,0) = 1e-2;  // Fill the initial covariance matrix, you can change this according to your experiments
+  _Phat(0,0) = 2.5e-5;   // (5 mm)^2, see the next line
   _Phat(1,1) = 2.5e-5;   // (5 mm)^2: the world frame IS the start pose, only the hand placement is uncertain
   _Phat(2,2) = 2.5e-3;   // (0.05 rad = 3 deg)^2
 
@@ -131,14 +131,15 @@ void Robot::resetKalmanFilter() {
   // Initialize walls equations parameters
   _weq1[0] = 1;
   _weq1[1] = 0;
-  _weq1[2] = NAN;   // set after N_INIT_WALL samples (see control()): average of the calibrated front reading + alpha (0.080 m, ruler)
+  _weq1[2] = NAN;   // set after N_INIT_WALL samples (see control()): average of the calibrated front reading + ALPHA
   _weq2[0] = 0;
   _weq2[1] = 1;
-  _weq2[2] = NAN;   // average of the calibrated lateral reading + beta (0.065 m, lateral offset of the lateral sensor from the axle centre line, ruler)
+  _weq2[2] = NAN;   // average of the calibrated lateral reading + BETA
   _initDone = false; _initCount = 0; _initNF = 0; _initNS = 0; _initSumF = 0.0; _initSumS = 0.0;
 
   _prevPosA = getPositionMotorA();
   _prevPosB = getPositionMotorB();
+  ResetEstimator();   // yaw-rate low-pass and correction schedule back to the start
 
   // Reset innovation and its covariance matrix
   _S.Fill(0);
