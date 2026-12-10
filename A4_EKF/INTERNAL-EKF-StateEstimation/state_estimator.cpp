@@ -44,7 +44,7 @@ static const float SOFF[2] = { 0.0f, 1.5707963f }; // viewing direction relative
 void PredictionUpdate(const BLA::Matrix<2> &u, BLA::Matrix<3> &xhat, BLA::Matrix<3,3> &_Phat) {
   float phi   = xhat(2);
   float v     = (u(0) + u(1)) * R_WHEEL / 2.0f;
-  float omega = (u(1) - u(0)) * R_WHEEL / WHEELBASE;
+  float omega = (u(1) - u(0)) * R_WHEEL / L_EFF;
   g_omega += (TSAMPLE / (OMEGA_TAU + TSAMPLE)) * (omega - g_omega);
   float c = cosf(phi), s = sinf(phi);
 
@@ -52,7 +52,7 @@ void PredictionUpdate(const BLA::Matrix<2> &u, BLA::Matrix<3> &xhat, BLA::Matrix
   BLA::Matrix<3,3> A = { 1.0f, 0.0f, -TSAMPLE*v*s,
                           0.0f, 1.0f,  TSAMPLE*v*c,
                           0.0f, 0.0f,  1.0f };
-  float k1 = TSAMPLE*R_WHEEL/2.0f, k2 = TSAMPLE*R_WHEEL/WHEELBASE;
+  float k1 = TSAMPLE*R_WHEEL/2.0f, k2 = TSAMPLE*R_WHEEL/L_EFF;
   BLA::Matrix<3,2> B = { k1*c, k1*c,
                           k1*s, k1*s,
                          -k2,   k2 };

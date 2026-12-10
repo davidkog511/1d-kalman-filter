@@ -69,11 +69,11 @@ void Robot::control() {
     float v_ref = trajectory.v();           // [m/s]
     float w_ref = trajectory.omega();       // [rad/s], positive = counter-clockwise, negative = right turn
     // Heading feedback: wheel-odometry heading (from the encoder positions, no differentiation) versus reference Theta
-    float phi_odo = R_WHEEL*(getPositionMotorB() - getPositionMotorA())/WHEELBASE - _phi0;
+    float phi_odo = R_WHEEL*(getPositionMotorB() - getPositionMotorA())/L_EFF - _phi0;
     float w_fb = constrain(K_PHI*(trajectory.Theta() - phi_odo), -0.5, 0.5);
     w_ref += w_fb;
-    float refA = (v_ref - w_ref*WHEELBASE/2.0)/R_WHEEL;   // A = left wheel [rad/s]
-    float refB = (v_ref + w_ref*WHEELBASE/2.0)/R_WHEEL;   // B = right wheel [rad/s]
+    float refA = (v_ref - w_ref*L_EFF/2.0)/R_WHEEL;   // A = left wheel [rad/s]
+    float refB = (v_ref + w_ref*L_EFF/2.0)/R_WHEEL;   // B = right wheel [rad/s]
     trajectory.update();                    // next sample of the reference
 
     float eA = refA - spA;
@@ -108,7 +108,7 @@ void Robot::control() {
   writeValue(7, getSideDistance());
   writeValue(8, getPositionMotorA());
   writeValue(9, getPositionMotorB());
-  writeValue(10, _Phat(1,1));   // DEBUG: variance of y
+  writeValue(10, getIMUGyroZ());   // yaw rate of the IMU gyro [rad/s] (heading ground truth: integrate offline, bias from the still period; was DEBUG P(y,y))
   writeValue(11, _S(1,1));      // DEBUG: innovation covariance of the lateral sensor
 }
 
@@ -156,7 +156,7 @@ bool Robot::StateEstimationEnabled() {
 
 void Robot::button0callback() {
   if(toggleButton(0)) {           // Switches the state of button 0 and checks if the new state is true
-    _phi0 = R_WHEEL*(getPositionMotorB() - getPositionMotorA())/WHEELBASE;
+    _phi0 = R_WHEEL*(getPositionMotorB() - getPositionMotorA())/L_EFF;
     trajectory.reset();           // restart the reference from sample 0
     trajectory.start();
     for(int k=0; k<2; k++) { errorA[k]=0; errorB[k]=0; controlA[k]=0; controlB[k]=0; }
